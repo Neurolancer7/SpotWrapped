@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { parseStreamingHistory, computeWrappedStats } from '@/lib/wrapped-processor';
 import { validateMultipleFiles } from '@/lib/wrapped-validator';
@@ -18,7 +17,6 @@ interface UploadResponse {
     processedFiles: number;
     totalEntries: number;
     stats: WrappedStats | null;
-    wrappedId?: string;
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse<UploadResponse>> {
@@ -27,7 +25,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<UploadRes
     let processedFiles = 0;
     let totalEntries = 0;
     let stats: WrappedStats | null = null;
-    let wrappedId: string | undefined;
 
     try {
         // Check authentication
@@ -228,7 +225,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<UploadRes
             );
         }
 
-        // Compute wrapped stats
+        // Compute wrapped stats (returned directly, not saved to DB)
         stats = computeWrappedStats(allEntries);
         console.log(`[Wrapped Upload] Stats computed:`, {
             totalMinutes: stats.totalMinutes,
@@ -236,28 +233,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<UploadRes
             topArtistsCount: stats.topArtists.length,
             topTracksCount: stats.topTracks.length,
         });
-
-        // Upsert wrapped record
-        const wrapped = await prisma.wrapped.upsert({
-            where: {
-                userId_year: {
-                    userId,
-                    year: stats.year,
-                },
-            },
-            update: {
-                stats: JSON.stringify(stats),
-                updatedAt: new Date(),
-            },
-            create: {
-                userId,
-                year: stats.year,
-                stats: JSON.stringify(stats),
-            },
-        });
-
-        wrappedId = wrapped.id;
-        console.log(`[Wrapped Upload] Wrapped record saved: ${wrappedId}`);
 
         return NextResponse.json({
             success: true,
@@ -267,7 +242,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<UploadRes
             processedFiles,
             totalEntries,
             stats,
-            wrappedId,
         });
     } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
@@ -292,4 +266,3 @@ export async function POST(request: NextRequest): Promise<NextResponse<UploadRes
         );
     }
 }
-

@@ -28,6 +28,27 @@ function encrypt(data: object): string {
     return Buffer.concat([iv, authTag, encrypted]).toString('base64url');
 }
 
+/**
+ * Public wrapper around encrypt for building session tokens outside this module.
+ */
+export function encryptSession(user: {
+    id: string;
+    name?: string | null;
+    image?: string | null;
+    isGuest?: boolean;
+}): string {
+    const session = {
+        user: {
+            id: user.id,
+            name: user.name ?? undefined,
+            image: user.image ?? undefined,
+            isGuest: user.isGuest,
+        },
+        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    return encrypt(session);
+}
+
 function decrypt(token: string): SessionData | null {
     try {
         const key = getEncryptionKey();

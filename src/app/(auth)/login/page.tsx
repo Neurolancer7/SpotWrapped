@@ -10,21 +10,11 @@ function LoginContent() {
     const [loading, setLoading] = useState(false);
     const [guestLoading, setGuestLoading] = useState(false);
 
-    const handleSpotifyLogin = async () => {
+    const handleSpotifyLogin = () => {
         setLoading(true);
-        try {
-            const res = await fetch('/api/auth/login');
-            const data = await res.json();
-            if (data.url) {
-                window.location.href = data.url;
-            } else {
-                console.error('No auth URL returned:', data);
-                setLoading(false);
-            }
-        } catch (err) {
-            console.error('Login request failed:', err);
-            setLoading(false);
-        }
+        // The /api/auth/login route sets PKCE cookies and redirects (302)
+        // directly to Spotify — no fetch needed.
+        window.location.href = '/api/auth/login';
     };
 
     const handleGuestLogin = async () => {
